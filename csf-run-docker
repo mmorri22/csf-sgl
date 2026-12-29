@@ -1,0 +1,103 @@
+#!/bin/bash
+# Enters the Space Grade Linux course container.
+#
+# Usage: ./csf-run-docker             enter the container, creating it if needed
+#        ./csf-run-docker --clean     delete the container and make a new one
+#        ./csf-run-docker --check     check that every course tool works
+#
+# Your files are in the "home" folder next to this script. They are on your own
+# computer, so --clean does not delete them.
+
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+source ./csf-config.sh
+maindir=$(pwd)
+
+clean=false
+check=false
+for option in "$@"; do
+	case "$option" in
+		-C|--clean) clean=true ;;
+		--check) check=true ;;
+		*) echo "Usage: ./csf-run-docker [--clean] [--check]" 1>&2; exit 1 ;;
+	esac
+done
+
+csf_need_docker
+arch=$(csf_arch) || exit 1
+
+if ! docker image inspect "$csf_image:$csf_tag" > /dev/null 2>&1; then
+	echo "ERROR: the image $csf_image:$csf_tag is not on this computer. Run ./csf-build-docker first." 1>&2
+	exit 1
+fi
+
+# On a Linux computer, use your own user number so you own the files you create.
+# Docker Desktop (Windows and Mac) takes care of this by itself.
+user_option=()
+if [ "$(uname)" = Linux ] && [ "$(id -u)" -ne 0 ] && ! grep -qi microsoft /proc/version 2> /dev/null; then
+	user_option=(--user "$(id -u):$(id -g)" -e HOME=/home/csf-user)
+fi
+
+mkdir -p home
+
+# Every interactive shell, including VS Code terminals, turns off address randomization.
+# The home folder is on this computer and hides the image's own, so the setting goes here.
+if ! grep -q 'csf-norandom' home/.bashrc 2> /dev/null; then
+	cat >> home/.bashrc << 'EOF'
+# >>> csf-norandom: added by csf-run-docker; do not remove >>>
+# The GCC 13 sanitizers in Space Grade Linux crash about half the time unless address
+# randomization is off. This restarts interactive shells with it off (bit 0x0040000).
+case $- in
+	*i*)
+		if [ $(( 0x$(cat /proc/self/personality 2> /dev/null || echo 0) & 0x0040000 )) -eq 0 ] &&
+			setarch -R true 2> /dev/null; then
+			csf_login=; shopt -q login_shell && csf_login=-l
+			if [ -n "$BASH_EXECUTION_STRING" ]; then
+				exec setarch -R /bin/bash $csf_login -ic "$BASH_EXECUTION_STRING"
+			fi
+			exec setarch -R /bin/bash $csf_login -i
+		fi ;;
+esac
+[ -f /opt/csf/csf_env.sh ] && . /opt/csf/csf_env.sh
+# <<< csf-norandom <<<
+EOF
+fi
+if [ ! -f home/.bash_profile ]; then
+	printf '%s\n' '# Login shells load the same settings as other shells' '[ -f ~/.bashrc ] && . ~/.bashrc' > home/.bash_profile
+fi
+
+if $clean; then
+	docker rm --force "$csf_container" > /dev/null 2>&1
+fi
+
+# Replace a container that was made from an older image
+if docker container inspect "$csf_container" > /dev/null 2>&1; then
+	made_from=$(docker container inspect --format '{{.Image}}' "$csf_container")
+	current=$(docker image inspect --format '{{.Id}}' "$csf_image:$csf_tag")
+	if [ "$made_from" != "$current" ]; then
+		echo "The course image was updated. Making a new container..."
+		docker rm --force "$csf_container" > /dev/null
+	fi
+fi
+
+if docker container inspect "$csf_container" > /dev/null 2>&1; then
+	docker start "$csf_container" > /dev/null || exit 1
+else
+	echo "Starting a new container..."
+	# SYS_PTRACE and seccomp=unconfined let gdb and the sanitizers work
+	docker run -d --init \
+		--name "$csf_container" \
+		--hostname csf-sgl \
+		--platform "linux/$arch" \
+		--cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
+		-v "$maindir/home":/home/csf-user \
+		"${user_option[@]}" \
+		"$csf_image:$csf_tag" sleep infinity > /dev/null || exit 1
+fi
+
+# setarch -R turns off address randomization for everything run in this shell.
+# The GCC 13 sanitizers in Space Grade Linux crash about half the time without it.
+if $check; then
+	docker exec "$csf_container" setarch -R /opt/csf/bin/csf-check
+else
+	docker exec -it "$csf_container" setarch -R /bin/bash -l
+fi

@@ -1,0 +1,32 @@
+#!/bin/bash
+# Gets the Space Grade Linux course image onto this computer.
+#
+# Usage: ./csf-build-docker                    download the image (students)
+#        ./csf-build-docker --file FILE        load an image file from a USB drive or the shared folder
+
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+source ./csf-config.sh
+
+csf_need_docker
+arch=$(csf_arch) || exit 1
+
+if [ "$1" = "--file" ] && [ -n "$2" ]; then
+	echo "Loading $2..."
+	docker load -i "$2" || exit 1
+elif [ $# -eq 0 ]; then
+	echo "Downloading Space Grade Linux for $arch. This may take several minutes..."
+	if ! docker pull --platform "linux/$arch" "$csf_registry:$csf_version"; then
+		echo "ERROR: could not download $csf_registry:$csf_version. Check your internet connection." 1>&2
+		exit 1
+	fi
+	docker tag "$csf_registry:$csf_version" "$csf_image:$csf_tag" || exit 1
+else
+	echo "Usage: ./csf-build-docker [--file FILE]" 1>&2
+	exit 1
+fi
+
+if ! docker image inspect "$csf_image:$csf_tag" > /dev/null 2>&1; then
+	echo "ERROR: that file does not contain $csf_image:$csf_tag" 1>&2
+	exit 1
+fi
+echo "Done. Next, run ./csf-run-docker"
