@@ -1,32 +1,127 @@
-# Computing in Spaceflight: Space Grade Linux Development Environment
+# University of Notre Dame Computing in Spaceflight: Space Grade Linux Environment
 
 This repository puts [Space Grade Linux](https://spacelinux.org/) (SGL) in a Docker
-container with the course C environment: gcc with the course compiler flags,
-AddressSanitizer, UndefinedBehaviorSanitizer, valgrind, `gcc -fanalyzer`, and
-Cobra with the Power of Ten rules.
+container on your own computer, with the course C environment already installed:
 
-## Students: Setting up the Development Environment
+- gcc with the course compiler flags
+- AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer
+- valgrind and `gcc -fanalyzer`
+- Cobra with the Power of Ten rules, through `p10check`
+- gdb, vim, nano and git
 
-These steps assume Docker Desktop is installed and open. On Windows, run them inside
-`wsl`. On a Mac, run them in the Terminal.
+You edit your code in VS Code, which connects to the container. Everything you compile
+and run happens inside Space Grade Linux.
 
-**1.** Download the environment and go into the new folder:
+| Your computer | Follow |
+|:---|:---|
+| Windows 10 or 11 | Steps 1W, 2, 3, 4 |
+| Mac with an Apple processor (M1 or later) | Steps 1M, 2, 3, 4 |
+| Mac with an Intel processor | Steps 1M, 2, 3, 4 |
+| Linux | Steps 1L, 2, 3, 4 |
 
-    git clone https://github.com/mmorri22/csf-sgl-docker.git csf
-    cd csf
+---
 
-**2.** Download Space Grade Linux:
+## Step 1W: Install WSL and Docker Desktop (Windows)
+
+On Windows, every command in this guide runs inside **WSL**, a Linux system built into
+Windows. You need Windows 10 version 22H2, or Windows 11 version 23H2 or newer, 64-bit.
+
+**1W.1 Install WSL with Ubuntu.** Open **PowerShell** as administrator (right-click it,
+then **Run as administrator**) and run:
+
+    wsl --install
+
+Restart Windows when it asks. Ubuntu then opens and asks you to make a Linux user name
+and password. These are separate from your Windows login. Remember the password: `sudo`
+asks for it.
+
+If WSL was already installed, update it instead:
+
+    wsl --update
+
+**1W.2 Install Docker Desktop.** Download **Docker Desktop for Windows** from
+https://www.docker.com/products/docker-desktop/ and run the installer. On the
+Configuration page, select **Use WSL 2 instead of Hyper-V**. Docker Desktop is free for
+education and personal use.
+
+**1W.3 Connect Docker to Ubuntu.** Open Docker Desktop. Go to **Settings**, then
+**Resources**, then **WSL integration**, turn on **Ubuntu**, and click **Apply**.
+
+**1W.4 Open WSL.** Open **Command Prompt** and type:
+
+    wsl
+
+From here on, type every command at this Linux prompt, not in Command Prompt. Go to your
+Linux home folder first:
+
+    cd ~
+
+Continue with Step 2.
+
+## Step 1M: Install Docker Desktop (Mac)
+
+**1M.1 Install Docker Desktop.** Download **Docker Desktop for Mac** from
+https://www.docker.com/products/docker-desktop/. Choose the download for your chip:
+**Apple silicon** for M1 or later, **Intel** for older Macs. To check, open the Apple
+menu, then **About This Mac**, and look at **Chip** or **Processor**.
+
+Open the downloaded file, drag Docker into **Applications**, then open Docker from
+Applications and accept the agreement. Docker Desktop is free for education and personal
+use.
+
+**1M.2 Open Terminal.** Open **Terminal** (in Applications, then Utilities). Type every
+command in this guide there. If `git` is not installed, the first `git` command offers to
+install it. Accept, then run the command again.
+
+Continue with Step 2.
+
+## Step 1L: Install Docker (Linux)
+
+Install Docker Engine for your distribution from https://docs.docker.com/engine/install/,
+then let your account use it without `sudo`:
+
+    sudo usermod -aG docker $USER
+
+Log out and back in. Continue with Step 2.
+
+---
+
+## Step 2: Install the course environment
+
+Docker Desktop must be open and running for these steps. Its whale icon appears beside
+the clock (Windows) or in the menu bar (Mac).
+
+**2.1 Download this repository:**
+
+    git clone https://github.com/mmorri22/csf-sgl.git
+    cd csf-sgl
+
+**2.2 Download Space Grade Linux.** This downloads about 190 MB:
 
     ./csf-build-docker
 
-**3.** Check that every tool works:
+It ends with `Done. Next, run ./csf-run-docker`
+
+**2.3 Check that every tool works:**
 
     ./csf-run-docker --check
 
-The last line must be `13 passed, 0 failed`. If it is not, send the full output to
-your instructor.
+The last line must be:
 
-**4.** Enter the container:
+    13 passed, 0 failed
+
+If it is not, send the full output to your instructor.
+
+## Step 3: Set up VS Code
+
+**3.1 Install VS Code** from https://code.visualstudio.com/.
+
+**3.2 Install the Dev Containers extension.** In VS Code, click the **Extensions** icon
+on the left (four squares), search for **Dev Containers** (by Microsoft), and click
+**Install**.
+
+**3.3 Start the container.** In WSL (Windows) or Terminal (Mac), from the `csf-sgl`
+folder:
 
     ./csf-run-docker
 
@@ -34,7 +129,22 @@ You will see this prompt, which means you are inside Space Grade Linux:
 
     csf-user@sgl:~$
 
-**5.** Copy the example program, then build and check it:
+Leave this window open.
+
+**3.4 Connect VS Code to the container.** In VS Code, press **F1** and run
+**Dev Containers: Attach to Running Container...**, then choose **/csf-sgl-container**.
+A new VS Code window opens. The lower-left corner shows that it is connected to the
+container. The first time, VS Code takes a minute to set itself up inside the container.
+
+**3.5 Open your folder.** In the new window, choose **File**, then **Open Folder**,
+type `/home/csf-user`, and click **OK**.
+
+**3.6 Open a terminal.** Choose **Terminal**, then **New Terminal**. This terminal is
+inside Space Grade Linux.
+
+## Step 4: Build and check the example program
+
+In the VS Code terminal:
 
     cp -r /opt/csf/example .
     cd example
@@ -45,11 +155,45 @@ You will see this prompt, which means you are inside Space Grade Linux:
     make p10
     make clean
 
-**6.** Type `exit` to leave. Run `./csf-run-docker` any time you want to come back.
+`make test` prints `Radiator panel mean: -12.15 C`. `make p10` reports one Power of Ten
+finding, `P10_5`, which the deviation comment at the top of `thermal.c` explains.
 
-Your files are in the `home` folder on your own computer, so you can open them in any
-editor. If the container ever misbehaves, `./csf-run-docker --clean` makes a new one
-and keeps your files.
+Your environment is ready.
+
+---
+
+## Every time you work
+
+1. Open Docker Desktop and wait for it to start.
+2. In WSL (Windows) or Terminal (Mac), in the `csf-sgl` folder, run `./csf-run-docker`.
+3. In VS Code, attach to `/csf-sgl-container` (Step 3.4). VS Code usually offers it
+   under **File**, then **Open Recent**.
+4. Run your programs in the VS Code terminal with `make`.
+
+When you are done, type `exit` in the `csf-run-docker` window.
+
+## Where your files are
+
+Your files are in the `home` folder inside `csf-sgl` on your own computer. They are not
+deleted when the container is.
+
+| Computer | Open the folder in |
+|:---|:---|
+| Windows | File Explorer: `\\wsl.localhost\Ubuntu\home\<your Linux user name>\csf-sgl\home`, or run `explorer.exe home` in WSL from the `csf-sgl` folder |
+| Mac | Finder: run `open home` in Terminal from the `csf-sgl` folder |
+| Linux | `csf-sgl/home` |
+
+## When the instructor updates the environment
+
+In the `csf-sgl` folder:
+
+    git pull
+    ./csf-build-docker
+    ./csf-run-docker --check
+
+`csf-run-docker` replaces the old container by itself. Your files are kept.
+
+## Things that are different from Ubuntu
 
 > **There is no `apt` here.** Ubuntu installs programs from the internet. A flight
 > system does not: everything on it is chosen, built and tested before launch. If you
@@ -58,7 +202,24 @@ and keeps your files.
 > **Whose kernel is this?** A container shares the kernel of the computer it runs on.
 > `cat /etc/os-release` says Space Grade Linux, but `uname -r` shows Docker's kernel.
 
-## The Compiler Flags
+> **Address randomization is off in every terminal.** The GCC 13 sanitizers in this
+> Space Grade Linux release crash about half the time on newer kernels unless it is off.
+> `csf-run-docker` turns it off for every terminal in the container, including VS Code
+> terminals. Programs started with VS Code's **Run** or **Debug** buttons do not get
+> this setting, so run your programs in the terminal with `make`.
+
+## When something goes wrong
+
+| What you see | What to do |
+|:---|:---|
+| `Docker is not running` | Open Docker Desktop and wait until it says it is running, then try again. |
+| `the image csf-sgl:latest is not on this computer` | Run `./csf-build-docker` first. |
+| VS Code does not list `/csf-sgl-container` | Run `./csf-run-docker` first, and leave it open. |
+| A sanitizer crashes with `nested bug in the same thread` | Run the program in a terminal, not with VS Code's Run or Debug button. |
+| `Wsl/Service/0x80072747` when starting `wsl` | Run `wsl --shutdown` in Command Prompt, quit Docker Desktop, and try again. If it still fails, restart Windows. |
+| Anything strange inside the container | Run `./csf-run-docker --clean` to make a new container. Your files are kept. |
+
+## The compiler flags
 
 | Make target | Flags or command |
 |:---|:---|
@@ -71,6 +232,8 @@ and keeps your files.
 
 The `source .../public/cobra/cobra_env.sh` and `sanitizer_env.sh` lines used on
 student13 also work here, so Makefiles from the C programming course run unchanged.
+
+---
 
 ## Instructor: Building the Image
 
@@ -101,14 +264,8 @@ memory for Linux, and 150 GB free on a local disk.
 
 ### Known limits
 
-- **Address randomization is off inside the container.** The GCC 13 AddressSanitizer
-  in this SGL release crashes about half the time on newer kernels, including WSL's,
-  unless it is off. `csf-run-docker` turns it off for every terminal in the container,
-  including VS Code terminals, through a few lines it adds to `home/.bashrc`. It does not
-  affect the computer the container runs on. Two exceptions: the container must have
-  been started by `csf-run-docker`, and programs started by VS Code's Run or Debug
-  buttons, rather than in a terminal, keep randomization on. Run programs in the
-  terminal with `make`.
+- **Address randomization** is turned off inside the container, as described above.
+  The container must have been started by `csf-run-docker` for this to work.
 - **OpenBLAS is not included.** Neither SGL nor the layers it uses have a recipe for it,
   so code that links `-l:libopenblas.so.0` does not build here yet.
 - **No RISC-V image.** In this SGL release, gcc's sanitizers and valgrind do not support
