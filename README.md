@@ -23,7 +23,7 @@ These steps assume Docker Desktop is installed and open. On Windows, run them in
 
     ./csf-run-docker --check
 
-The last line must be `12 passed, 0 failed`. If it is not, send the full output to
+The last line must be `13 passed, 0 failed`. If it is not, send the full output to
 your instructor.
 
 **4.** Enter the container:
@@ -81,7 +81,7 @@ image, are in [instructor/BUILDING.md](instructor/BUILDING.md). In short:
     cd instructor
     ./csf-build-image rootfs amd64      # several hours
     ./csf-build-image docker amd64      # minutes
-    ../csf-run-docker --check           # must say 12 passed, 0 failed
+    ../csf-run-docker --check           # must say 13 passed, 0 failed
     ./csf-build-image rootfs arm64      # several hours, for Apple-processor Macs
     ./csf-build-image docker arm64      # minutes
     ./csf-build-image push              # after docker login ghcr.io
