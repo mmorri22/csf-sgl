@@ -1,7 +1,8 @@
 # University of Notre Dame Computing in Spaceflight: Space Grade Linux Environment
 
-This repository puts [Space Grade Linux](https://spacelinux.org/) (SGL) in a Docker
-container on your own computer, with the course C environment already installed:
+Author: Matthew Morrison, Associate Teaching Professor, [Computer Science and Engineering](https://cse.nd.edu),  University of Notre Dame - [LinkedIn](https://www.linkedin.com/in/gregariousmatt/)
+
+This repository puts [Space Grade Linux](https://spacelinux.org/) (SGL) in a Docker container on your own computer, with the course C environment already installed:
 
 - gcc with the course compiler flags
 - AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer
@@ -26,8 +27,9 @@ and run happens inside Space Grade Linux.
 On Windows, every command in this guide runs inside **WSL**, a Linux system built into
 Windows. You need Windows 10 version 22H2, or Windows 11 version 23H2 or newer, 64-bit.
 
-**1W.1 Install WSL with Ubuntu.** Open **PowerShell** as administrator (right-click it,
-then **Run as administrator**) and run:
+### 1W.1 Install WSL with Ubuntu. 
+
+Open **PowerShell** as administrator (right-click it, then **Run as administrator**) and run:
 
     wsl --install
 
@@ -39,15 +41,19 @@ If WSL was already installed, update it instead:
 
     wsl --update
 
-**1W.2 Install Docker Desktop.** Download **Docker Desktop for Windows** from
-https://www.docker.com/products/docker-desktop/ and run the installer. On the
+### 1W.2 Install Docker Desktop. 
+
+Download **Docker Desktop for Windows** from https://www.docker.com/products/docker-desktop/ and run the installer. On the
 Configuration page, select **Use WSL 2 instead of Hyper-V**. Docker Desktop is free for
 education and personal use.
 
-**1W.3 Connect Docker to Ubuntu.** Open Docker Desktop. Go to **Settings**, then
-**Resources**, then **WSL integration**, turn on **Ubuntu**, and click **Apply**.
+### 1W.3 Connect Docker to Ubuntu.
 
-**1W.4 Open WSL.** Open **Command Prompt** and type:
+Open Docker Desktop. Go to **Settings**, then **Resources**, then **WSL integration**, turn on **Ubuntu**, and click **Apply**.
+
+### 1W.4 Open WSL.
+
+Open **Command Prompt** and type:
 
     wsl
 
@@ -60,7 +66,9 @@ Continue with Step 2.
 
 ## Step 1M: Install Docker Desktop (Mac)
 
-**1M.1 Install Docker Desktop.** Download **Docker Desktop for Mac** from
+### 1M.1 Install Docker Desktop.
+
+Download **Docker Desktop for Mac** from
 https://www.docker.com/products/docker-desktop/. Choose the download for your chip:
 **Apple silicon** for M1 or later, **Intel** for older Macs. To check, open the Apple
 menu, then **About This Mac**, and look at **Chip** or **Processor**.
@@ -69,7 +77,9 @@ Open the downloaded file, drag Docker into **Applications**, then open Docker fr
 Applications and accept the agreement. Docker Desktop is free for education and personal
 use.
 
-**1M.2 Open Terminal.** Open **Terminal** (in Applications, then Utilities). Type every
+### 1M.2 Open Terminal.
+
+Open **Terminal** (in Applications, then Utilities). Type every
 command in this guide there. If `git` is not installed, the first `git` command offers to
 install it. Accept, then run the command again.
 
@@ -91,18 +101,20 @@ Log out and back in. Continue with Step 2.
 Docker Desktop must be open and running for these steps. Its whale icon appears beside
 the clock (Windows) or in the menu bar (Mac).
 
-**2.1 Download this repository:**
+### 2.1 Download this repository:
 
     git clone https://github.com/mmorri22/csf-sgl.git
     cd csf-sgl
 
-**2.2 Download Space Grade Linux.** This downloads about 190 MB:
+### 2.2 Download Space Grade Linux.
+
+This downloads about 190 MB:
 
     ./csf-build-docker
 
 It ends with `Done. Next, run ./csf-run-docker`
 
-**2.3 Check that every tool works:**
+### 2.3 Check that every tool works:**
 
     ./csf-run-docker --check
 
@@ -114,14 +126,18 @@ If it is not, send the full output to your instructor.
 
 ## Step 3: Set up VS Code
 
-**3.1 Install VS Code** from https://code.visualstudio.com/.
+### 3.1 Install VS Code
 
-**3.2 Install the Dev Containers extension.** In VS Code, click the **Extensions** icon
-on the left (four squares), search for **Dev Containers** (by Microsoft), and click
+Go to https://code.visualstudio.com/ and follow the directions for your Operating System.
+
+### 3.2 Install the Dev Containers extension.
+
+In VS Code, click the **Extensions** icon on the left (four squares), search for **Dev Containers** (by Microsoft), and click
 **Install**.
 
-**3.3 Start the container.** In WSL (Windows) or Terminal (Mac), from the `csf-sgl`
-folder:
+### 3.3 Start the container.
+
+In WSL (Windows) or Terminal (Mac), from the `csf-sgl` folder:
 
     ./csf-run-docker
 
@@ -131,16 +147,19 @@ You will see this prompt, which means you are inside Space Grade Linux:
 
 Leave this window open.
 
-**3.4 Connect VS Code to the container.** In VS Code, press **F1** and run
-**Dev Containers: Attach to Running Container...**, then choose **/csf-sgl-container**.
+### 3.4 Connect VS Code to the container.
+
+In VS Code, press **F1** and run **Dev Containers: Attach to Running Container...**, then choose **/csf-sgl-container**.
 A new VS Code window opens. The lower-left corner shows that it is connected to the
 container. The first time, VS Code takes a minute to set itself up inside the container.
 
-**3.5 Open your folder.** In the new window, choose **File**, then **Open Folder**,
-type `/home/csf-user`, and click **OK**.
+### 3.5 Open your folder.
 
-**3.6 Open a terminal.** Choose **Terminal**, then **New Terminal**. This terminal is
-inside Space Grade Linux.
+In the new window, choose **File**, then **Open Folder**, type `/home/csf-user`, and click **OK**.
+
+### 3.6 Open a terminal.
+
+Choose **Terminal**, then **New Terminal**. This terminal is inside Space Grade Linux.
 
 ## Step 4: Build and check the example program
 
@@ -233,34 +252,6 @@ In the `csf-sgl` folder:
 The `source .../public/cobra/cobra_env.sh` and `sanitizer_env.sh` lines used on
 student13 also work here, so Makefiles from the C programming course run unchanged.
 
----
-
-## Instructor: Building the Image
-
-SGL publishes source code, not a ready-made image, so the instructor builds it once and
-students download the result. The complete steps, from a new laptop to a published
-image, are in [instructor/BUILDING.md](instructor/BUILDING.md). In short:
-
-    cd instructor
-    ./csf-build-image rootfs amd64      # several hours
-    ./csf-build-image docker amd64      # minutes
-    ../csf-run-docker --check           # must say 13 passed, 0 failed
-    ./csf-build-image rootfs arm64      # several hours, for Apple-processor Macs
-    ./csf-build-image docker arm64      # minutes
-    ./csf-build-image push              # after docker login ghcr.io
-
-The build needs an Intel or AMD computer running Linux or WSL, Docker, at least 12 GB of
-memory for Linux, and 150 GB free on a local disk.
-
-### What to edit
-
-| To change | Edit | Then rerun |
-|:---|:---|:---|
-| Semester version, registry name | `csf-config.sh` | `docker`, `push` |
-| Flags, `csf-check`, the example | `docker/course/` | `docker`, `push` |
-| `cobra_env.sh` (with `p10check`), `sanitizer_env.sh` | `docker/compat/` | `docker`, `push` |
-| Installed programs | `instructor/meta-csf/recipes-csf/images/csf-image.bb` | `rootfs`, `docker`, `push` |
-| Space Grade Linux version | `commit:` lines in `instructor/kas/` | `rootfs`, `docker`, `push` |
 
 ### Known limits
 
@@ -272,8 +263,3 @@ memory for Linux, and 150 GB free on a local disk.
   RISC-V. SGL itself does.
 - **Cobra, Rule 8.** Cobra's check for `#define` outside a header stops with
   `expr: syntax error`, so that part of Rule 8 is not reported.
-
-## Acknowledgements
-
-The Docker workflow follows the CSE 20133 environment, a modified version of the setup
-used by [Harvard's CS61](https://cs61.seas.harvard.edu/site/2021/) and reused with permission.
