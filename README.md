@@ -5,7 +5,7 @@
   <img src="images/Linux.png?raw=true" alt="Space Grade Linux" height="200" />
 </p>
 
-Author: Matthew Morrison, Associate Teaching Professor, [Computer Science and Engineering](https://cse.nd.edu),  University of Notre Dame - [LinkedIn](https://www.linkedin.com/in/gregariousmatt/)
+Author: [Matthew Morrison](https://engineering.nd.edu/faculty/matthew-morrison/), Associate Teaching Professor, [Computer Science and Engineering](https://cse.nd.edu),  University of Notre Dame - [LinkedIn](https://www.linkedin.com/in/gregariousmatt/)
 
 This repository puts [Space Grade Linux](https://spacelinux.org/) (SGL) in a Docker container on your own computer, with the course C environment already installed:
 
