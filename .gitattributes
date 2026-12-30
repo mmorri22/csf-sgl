@@ -1,0 +1,5 @@
+# Always check these files out with Linux line endings, even on Windows.
+# This prevents the "bash: '\r': command not found" error.
+* text=auto eol=lf
+*.tar.gz binary
+*.tar binary

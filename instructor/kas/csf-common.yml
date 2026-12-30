@@ -1,0 +1,31 @@
+# Computing in Spaceflight additions to Space Grade Linux.
+# Everything SGL itself needs comes from SGL's own kas files; this file pins
+# versions so the image is the same in Week 1 and Week 15, and adds our layer.
+header:
+  version: 14
+
+repos:
+  # Space Grade Linux: main branch as of 25 September 2026
+  sgl:
+    url: "https://github.com/space-grade-linux/meta-sgl.git"
+    path: "layers/meta-sgl"
+    branch: "main"
+    commit: "f5a226c6e6ce0bd323ac857c69ab7f0939a623a4"
+
+  # SGL does not pin this layer, so we do
+  clang:
+    branch: "scarthgap"
+    commit: "cc29beb210ab94eacc53bbd67e287e4e33ede342"
+
+  # Our course layer (this folder)
+  csf:
+    layers:
+      meta-csf:
+
+target:
+  - csf-image
+
+local_conf_header:
+  csf: |
+    # A plain root file system is what Docker imports
+    IMAGE_FSTYPES:append = " tar.gz"

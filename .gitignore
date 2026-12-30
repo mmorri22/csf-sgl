@@ -1,0 +1,3 @@
+home/
+docker/rootfs-*.tar.gz
+*.tar.gz

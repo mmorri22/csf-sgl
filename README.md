@@ -13,6 +13,7 @@ This repository puts [Space Grade Linux](https://spacelinux.org/) (SGL) in a Doc
 - AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer
 - valgrind and `gcc -fanalyzer`
 - Cobra with the Power of Ten rules, through `p10check`
+- OpenBLAS (`cblas.h`, linked with `-l:libopenblas.so.0`)
 - gdb, vim, nano and git
 
 You edit your code in VS Code, which connects to the container. Everything you compile
@@ -113,19 +114,24 @@ the clock (Windows) or in the menu bar (Mac).
 
 ### 2.2 Download Space Grade Linux.
 
-This downloads about 190 MB:
-
     ./csf-build-docker
 
-It ends with `Done. Next, run ./csf-run-docker`
+This installs two versions of Space Grade Linux: one for your computer's processor, and
+the Intel/AMD (x86) version used for the x87 exercises (see
+[The x86 container](#the-x86-container)). On a Windows or Linux computer with an Intel or
+AMD processor they are the same, so it downloads about 190 MB. On a Mac with an Apple
+processor it downloads both, about 380 MB.
 
-### 2.3 Check that every tool works:**
+It ends with `Done. Next, run ./csf-run-docker --check`
+
+### 2.3 Check that every tool works.
 
     ./csf-run-docker --check
+    ./csf-run-docker --x86 --check
 
-The last line must be:
+The last line of each must be:
 
-    13 passed, 0 failed
+    15 passed, 0 failed
 
 If it is not, send the full output to your instructor.
 
@@ -142,7 +148,7 @@ In VS Code, click the **Extensions** icon on the left (four squares), search for
 
 ### 3.3 Start the container.
 
-In WSL (Windows) or Terminal (Mac), from the `csf-sgl` folder:
+In WSL (Windows), Terminal (Mac) or a terminal (Linux), from the `csf-sgl` folder:
 
     ./csf-run-docker
 
@@ -189,12 +195,32 @@ Your environment is ready.
 ## Every time you work
 
 1. Open Docker Desktop and wait for it to start.
-2. In WSL (Windows) or Terminal (Mac), in the `csf-sgl` folder, run `./csf-run-docker`.
+2. In WSL (Windows), Terminal (Mac) or a terminal (Linux), in the `csf-sgl` folder, run `./csf-run-docker`.
 3. In VS Code, attach to `/csf-sgl-container` (Step 3.4). VS Code usually offers it
    under **File**, then **Open Recent**.
 4. Run your programs in the VS Code terminal with `make`.
 
 When you are done, type `exit` in the `csf-run-docker` window.
+
+## The x86 container
+
+Some exercises, such as Homework 9's Extra Credit B, use the **x87** floating-point unit
+that Intel and AMD processors have and Apple processors do not. For those exercises only,
+everyone uses the x86 container, whatever computer they have:
+
+    ./csf-run-docker --x86
+
+In VS Code, attach to **/csf-sgl-x86-container** instead of /csf-sgl-container (Step 3.4).
+It uses the same `home` folder, so your files are already there.
+
+- **Windows, Linux, or a Mac with an Intel processor:** this is the same Space Grade Linux
+  as your normal container.
+- **Mac with an Apple processor:** Docker runs it by emulating an Intel processor. It is
+  slower, and it is a real example of running your code on simulated hardware. Check 15 of
+  `./csf-run-docker --x86 --check` tests that the emulated x87 unit gives the same answers
+  as real Intel hardware.
+
+Use your normal container for everything else.
 
 ## Where your files are
 
@@ -214,6 +240,7 @@ In the `csf-sgl` folder:
     git pull
     ./csf-build-docker
     ./csf-run-docker --check
+    ./csf-run-docker --x86 --check
 
 `csf-run-docker` replaces the old container by itself. Your files are kept.
 
@@ -238,7 +265,10 @@ In the `csf-sgl` folder:
 |:---|:---|
 | `Docker is not running` | Open Docker Desktop and wait until it says it is running, then try again. |
 | `the image csf-sgl:latest is not on this computer` | Run `./csf-build-docker` first. |
+| `the image csf-sgl:x86 is not on this computer` | Run `./csf-build-docker` again. It installs both versions. |
 | VS Code does not list `/csf-sgl-container` | Run `./csf-run-docker` first, and leave it open. |
+| VS Code does not list `/csf-sgl-x86-container` | Run `./csf-run-docker --x86` first, and leave it open. |
+| Mac with an Apple processor: check 15 fails in `./csf-run-docker --x86 --check` | Docker's Intel emulation gave wrong x87 answers. In Docker Desktop, open **Settings**, then **General**, turn off **Use Rosetta for x86_64/amd64 emulation on Apple Silicon**, click **Apply & restart**, then run `./csf-run-docker --x86 --clean --check`. Tell your instructor either way. |
 | A sanitizer crashes with `nested bug in the same thread` | Run the program in a terminal, not with VS Code's Run or Debug button. |
 | `Wsl/Service/0x80072747` when starting `wsl` | Run `wsl --shutdown` in Command Prompt, quit Docker Desktop, and try again. If it still fails, restart Windows. |
 | Anything strange inside the container | Run `./csf-run-docker --clean` to make a new container. Your files are kept. |
@@ -268,7 +298,8 @@ image, are in [instructor/BUILDING.md](instructor/BUILDING.md). In short:
     cd instructor
     ./csf-build-image rootfs amd64      # several hours
     ./csf-build-image docker amd64      # minutes
-    ../csf-run-docker --check           # must say 14 passed, 0 failed
+    ../csf-run-docker --check           # must say 15 passed, 0 failed
+    ../csf-run-docker --x86 --check     # must also say 15 passed, 0 failed
     ./csf-build-image rootfs arm64      # several hours, for Apple-processor Macs
     ./csf-build-image docker arm64      # minutes
     ./csf-build-image push              # after docker login ghcr.io
@@ -293,15 +324,14 @@ memory for Linux, and 150 GB free on a local disk.
 - **OpenBLAS** is built without Fortran, using OpenBLAS's C version of LAPACK. It
   includes kernels for Intel, AMD and Apple processors and picks one when a program
   starts. `openblas_get_corename()` shows which.
-- **Apple-processor Macs have no x87 unit.** `-mfpmath=387` (Homework 9, Extra Credit B)
-  does not compile there, and `long double` is 128-bit IEEE quad precision, so
-  `LDBL_EPSILON` and the number of halvings differ from Intel and AMD computers.
+- **Apple-processor Macs** have no x87 unit, and their `long double` is 128-bit IEEE quad
+  precision. Check 15 confirms each container matches its processor. Exercises that need
+  the x87 unit use the x86 container, which Docker emulates on these Macs.
+- **Linux on an ARM processor** (not a Mac) needs Docker's Intel emulation installed
+  before `./csf-run-docker --x86` works:
+  `docker run --privileged --rm tonistiigi/binfmt --install amd64`. Docker Desktop on
+  Windows and Mac already includes it.
 - **No RISC-V image.** In this SGL release, gcc's sanitizers and valgrind do not support
   RISC-V. SGL itself does.
 - **Cobra, Rule 8.** Cobra's check for `#define` outside a header stops with
   `expr: syntax error`, so that part of Rule 8 is not reported.
-
-## Acknowledgements
-
-The Docker workflow follows the CSE 20133 environment, a modified version of the setup
-used by [Harvard's CS61](https://cs61.seas.harvard.edu/site/2021/) and reused with permission.

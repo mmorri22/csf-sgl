@@ -1,0 +1,5 @@
+*
+!rootfs-*.tar.gz
+!loader-*.tar
+!course
+!compat

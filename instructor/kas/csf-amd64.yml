@@ -1,0 +1,14 @@
+# Course image for amd64 computers
+header:
+  version: 14
+  includes:
+    - repo: sgl
+      file: kas/sgl-scarthgap-qemux86-64.yml
+    - csf-common.yml
+
+repos:
+  sgl:
+    url: "https://github.com/space-grade-linux/meta-sgl.git"
+    path: "layers/meta-sgl"
+    branch: "main"
+    commit: "f5a226c6e6ce0bd323ac857c69ab7f0939a623a4"

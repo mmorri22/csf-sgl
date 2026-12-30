@@ -1,0 +1,175 @@
+#!/bin/bash
+# INSTRUCTOR ONLY: builds Space Grade Linux from source and makes the course image.
+# Students never run this. The first build takes hours; later builds reuse the work.
+#
+# Usage: ./csf-build-image rootfs amd64|arm64     Step 1: build Space Grade Linux (hours)
+#        ./csf-build-image docker amd64|arm64     Step 2: make the Docker image (minutes)
+#        ./csf-build-image save   amd64|arm64     Step 3a: write the image to a file to hand out
+#        ./csf-build-image push                   Step 3b: publish both images for students
+#
+# Both rootfs builds run on one Intel or AMD Linux computer; no Mac is needed.
+# Set CSF_WORK to a folder on a local disk (not NFS or AFS) with at least 150 GB free.
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
+top=$(dirname "$here")
+source "$top/csf-config.sh"
+
+CSF_WORK="${CSF_WORK:-$HOME/csf-sgl-work}"
+step="$1"
+arch="$2"
+
+usage() {
+	grep -E '^# (Usage|  )' "$0" | cut -c 3-
+	exit 1
+}
+
+if [ "$step" != push ]; then
+	case "$arch" in
+		amd64) machine=qemux86-64 ;;
+		arm64) machine=qemuarm64 ;;
+		*) usage ;;
+	esac
+fi
+
+rootfs="$top/docker/rootfs-$arch.tar.gz"
+
+build_rootfs() {
+	if [ "$(id -u)" -eq 0 ]; then
+		echo "ERROR: Yocto refuses to build as root. Use your own account." 1>&2
+		exit 1
+	fi
+
+	# On Windows, the C: drive as seen from WSL (/mnt/c) cannot hold a Yocto build
+	case "$CSF_WORK" in
+		/mnt/[a-z]|/mnt/[a-z]/*)
+			echo "ERROR: $CSF_WORK is on the Windows drive. Set CSF_WORK to a folder in your Linux home folder." 1>&2
+			exit 1 ;;
+	esac
+
+	# kas reads its configuration from a clean copy, so this works from any folder
+	mkdir -p "$CSF_WORK" || exit 1
+	rm -rf "$CSF_WORK/csf-config"
+	mkdir "$CSF_WORK/csf-config" || exit 1
+	cp -R "$here"/kas/*.yml "$here/meta-csf" "$CSF_WORK/csf-config/" || exit 1
+
+	free_gb=$(df -Pk "$CSF_WORK" | awk 'NR == 2 { print int($4 / 1048576) }')
+	if [ "$free_gb" -lt 150 ]; then
+		echo "WARNING: only $free_gb GB free in $CSF_WORK; 150 GB is recommended"
+	fi
+
+	# Match the amount of parallel work to this computer's memory. Yocto only looks at
+	# the number of processors, which can run a laptop out of memory.
+	mem_gb=$(awk '/^MemTotal/ { print int($2 / 1048576 + 0.5) }' /proc/meminfo)
+	jobs=$((mem_gb / 2))
+	if [ "$jobs" -gt "$(nproc)" ]; then jobs=$(nproc); fi
+	if [ "$jobs" -lt 2 ]; then jobs=2; fi
+	tasks=$((mem_gb / 4))
+	if [ "$tasks" -gt "$(nproc)" ]; then tasks=$(nproc); fi
+	if [ "$tasks" -lt 2 ]; then tasks=2; fi
+	export BB_NUMBER_THREADS="${BB_NUMBER_THREADS:-$tasks}"
+	export PARALLEL_MAKE="${PARALLEL_MAKE:--j $jobs}"
+	echo "Memory: $mem_gb GB. Running $BB_NUMBER_THREADS tasks at a time, each with $PARALLEL_MAKE"
+	if [ "$mem_gb" -lt 12 ]; then
+		echo "WARNING: 12 GB or more is recommended. On Windows, raise memory= in .wslconfig"
+	fi
+
+	export KAS_WORK_DIR="$CSF_WORK"
+	export KAS_BUILD_DIR="$CSF_WORK/build-$arch"
+	# Both builds share downloads and finished pieces, so the second one is shorter
+	export DL_DIR="$CSF_WORK/downloads" SSTATE_DIR="$CSF_WORK/sstate-cache"
+	mkdir -p "$KAS_BUILD_DIR" "$DL_DIR" "$SSTATE_DIR"
+	# Yocto would put its output in the computer's TMPDIR if this were set
+	unset TMPDIR
+
+	cd "$CSF_WORK" || exit 1
+	if [ "$CSF_NATIVE" = 1 ]; then
+		# Without Docker: this computer needs Python 3.9 or newer and the Yocto host packages
+		if [ ! -x "$CSF_WORK/venv/bin/kas" ]; then
+			python3 -m venv "$CSF_WORK/venv" || exit 1
+			"$CSF_WORK/venv/bin/pip" install -q kas==5.5 || exit 1
+		fi
+		"$CSF_WORK/venv/bin/kas" build "csf-config/csf-$arch.yml" || exit 1
+	else
+		csf_need_docker
+		# kas is the build tool Space Grade Linux uses. This script runs it in a container.
+		kas_url="https://raw.githubusercontent.com/siemens/kas/5.5/kas-container"
+		kas_sum="7a8186f18d14ec6bec3f8d5188eba7a60f1ef4b5587af15917527588cc7d738a"
+		curl -fsSL -o kas-container "$kas_url" || exit 1
+		if ! echo "$kas_sum  kas-container" | sha256sum -c --quiet; then
+			echo "ERROR: kas-container did not download correctly" 1>&2
+			exit 1
+		fi
+		chmod +x kas-container
+		# Give the build container a fixed name instead of a random one like ecstatic_goldberg
+		builder="${csf_image}-build-container"
+		docker rm --force "$builder" > /dev/null 2>&1
+		KAS_CONTAINER_ENGINE=docker ./kas-container --runtime-args "--name $builder" build "csf-config/csf-$arch.yml" || exit 1
+	fi
+
+	built="$KAS_BUILD_DIR/tmp-glibc/deploy/images/$machine/csf-image-$machine.rootfs.tar.gz"
+	if [ ! -f "$built" ]; then
+		echo "ERROR: the build finished but $built is missing" 1>&2
+		exit 1
+	fi
+	cp -L "$built" "$rootfs" || exit 1
+	echo "Done: $rootfs"
+	echo "Next: ./csf-build-image docker $arch"
+}
+
+make_docker() {
+	csf_need_docker
+	if [ ! -f "$rootfs" ]; then
+		echo "ERROR: $rootfs is missing. Run ./csf-build-image rootfs $arch first." 1>&2
+		exit 1
+	fi
+	# Only the image for this computer's own processor gets the student name
+	# (csf-sgl:latest). Otherwise building the other one would take the name.
+	tags=(-t "$csf_registry:$csf_version-$arch")
+	if [ "$arch" = "$(csf_arch)" ]; then
+		tags+=(-t "$csf_image:$csf_tag")
+	fi
+	# The amd64 image is also the x86 image (csf-run-docker --x86)
+	if [ "$arch" = amd64 ]; then
+		tags+=(-t "$csf_image:$csf_x86_tag")
+	fi
+	docker build --platform "linux/$arch" "${tags[@]}" "$top/docker" || exit 1
+	if [ "$arch" = "$(csf_arch)" ]; then
+		echo "Done. Test it with ../csf-run-docker --check and ../csf-run-docker --x86 --check"
+	else
+		echo "Done. This computer cannot run the $arch image; test it on an $arch computer."
+	fi
+}
+
+save_image() {
+	csf_need_docker
+	file="$top/csf-sgl-$csf_version-$arch.tar.gz"
+	# Save under the student name, which "docker load" restores
+	docker tag "$csf_registry:$csf_version-$arch" "$csf_image:$csf_tag" || exit 1
+	docker save "$csf_image:$csf_tag" | gzip > "$file"
+	if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+		rm -f "$file"
+		exit 1
+	fi
+	# Point the student name back at this computer's own image
+	docker tag "$csf_registry:$csf_version-$(csf_arch)" "$csf_image:$csf_tag" > /dev/null 2>&1
+	echo "Done: $file"
+	echo "Students run: ./csf-build-docker --file $(basename "$file")"
+}
+
+push_images() {
+	csf_need_docker
+	docker push "$csf_registry:$csf_version-amd64" || exit 1
+	docker push "$csf_registry:$csf_version-arm64" || exit 1
+	# One name that gives each student the image for their own processor
+	docker buildx imagetools create -t "$csf_registry:$csf_version" -t "$csf_registry:latest" \
+		"$csf_registry:$csf_version-amd64" "$csf_registry:$csf_version-arm64" || exit 1
+	echo "Done. Students can now run ./csf-build-docker"
+}
+
+case "$step" in
+	rootfs) build_rootfs ;;
+	docker) make_docker ;;
+	save) save_image ;;
+	push) push_images ;;
+	*) usage ;;
+esac

@@ -1,8 +1,13 @@
 #!/bin/bash
-# Gets the Space Grade Linux course image onto this computer.
+# Gets the Space Grade Linux course images onto this computer.
 #
-# Usage: ./csf-build-docker                    download the image (students)
+# Usage: ./csf-build-docker                    download the images (students)
 #        ./csf-build-docker --file FILE        load an image file from a USB drive or the shared folder
+#
+# Two images are installed, so every student has the same two containers:
+#   csf-sgl:latest   for this computer's processor (Intel/AMD, or Apple M-series)
+#   csf-sgl:x86      the Intel/AMD version, for exercises that need the x87 unit
+#                    (on an Intel or AMD computer this is the same image)
 
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 source ./csf-config.sh
@@ -10,23 +15,39 @@ source ./csf-config.sh
 csf_need_docker
 arch=$(csf_arch) || exit 1
 
-if [ "$1" = "--file" ] && [ -n "$2" ]; then
+if [ "$1" = "--file" ] && [ -n "$2" ] && [ $# -eq 2 ]; then
 	echo "Loading $2..."
 	docker load -i "$2" || exit 1
-elif [ $# -eq 0 ]; then
-	echo "Downloading Space Grade Linux for $arch. This may take several minutes..."
-	if ! docker pull --platform "linux/$arch" "$csf_registry:$csf_version"; then
-		echo "ERROR: could not download $csf_registry:$csf_version. Check your internet connection." 1>&2
+	if ! docker image inspect "$csf_image:$csf_tag" > /dev/null 2>&1; then
+		echo "ERROR: that file does not contain $csf_image:$csf_tag" 1>&2
 		exit 1
 	fi
-	docker tag "$csf_registry:$csf_version" "$csf_image:$csf_tag" || exit 1
+	if [ "$arch" = amd64 ]; then
+		docker tag "$csf_image:$csf_tag" "$csf_image:$csf_x86_tag" || exit 1
+	else
+		echo "Note: this file holds only the Apple version. ./csf-run-docker --x86 needs ./csf-build-docker with internet." 1>&2
+	fi
+elif [ $# -eq 0 ]; then
+	echo "Downloading Space Grade Linux for $arch. This may take several minutes..."
+	if ! docker pull --platform "linux/$arch" "$csf_registry:$csf_version-$arch"; then
+		echo "ERROR: could not download $csf_registry:$csf_version-$arch. Check your internet connection." 1>&2
+		exit 1
+	fi
+	docker tag "$csf_registry:$csf_version-$arch" "$csf_image:$csf_tag" || exit 1
+
+	if [ "$arch" = amd64 ]; then
+		docker tag "$csf_image:$csf_tag" "$csf_image:$csf_x86_tag" || exit 1
+	else
+		echo "Downloading the Intel/AMD (x86) version, used for the x87 exercises..."
+		if ! docker pull --platform linux/amd64 "$csf_registry:$csf_version-amd64"; then
+			echo "ERROR: could not download $csf_registry:$csf_version-amd64. Check your internet connection." 1>&2
+			exit 1
+		fi
+		docker tag "$csf_registry:$csf_version-amd64" "$csf_image:$csf_x86_tag" || exit 1
+	fi
 else
 	echo "Usage: ./csf-build-docker [--file FILE]" 1>&2
 	exit 1
 fi
 
-if ! docker image inspect "$csf_image:$csf_tag" > /dev/null 2>&1; then
-	echo "ERROR: that file does not contain $csf_image:$csf_tag" 1>&2
-	exit 1
-fi
-echo "Done. Next, run ./csf-run-docker"
+echo "Done. Next, run ./csf-run-docker --check"

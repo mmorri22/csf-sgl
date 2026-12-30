@@ -1,0 +1,106 @@
+#!/bin/bash
+# Checks the Computing in Spaceflight C environment, one tool at a time.
+# Each check prints the command it ran and PASS or FAIL.
+# Usage: csf-check
+
+CSF_HOME="${CSF_HOME:-/opt/csf}"
+CFLAGS="-std=c2x -O2 -g -Wall -Wextra -Wconversion -Wshadow -Werror"
+CFLAGS_O0="-std=c2x -O0 -g -Wall -Wextra -Wconversion -Wshadow -Werror"
+COBRA_ENV="${COBRA_ENV:-/escnfs/courses/fa26-cse-20133.01/public/cobra/cobra_env.sh}"
+
+work=$(mktemp -d) || exit 1
+trap 'rm -rf "$work"' EXIT
+cp "$CSF_HOME"/example/* "$CSF_HOME"/faults/* "$work"
+cd "$work" || exit 1
+
+pass=0
+fail=0
+
+# expect <title> <pass|reject|any> <text that must appear> <command>
+#   pass   = the command must succeed      reject = the command must fail
+#   any    = only the text matters
+expect() {
+	local title="$1" wanted="$2" text="$3" command="$4"
+	local output status result=PASS
+
+	output=$(bash -c "$command" 2>&1)
+	status=$?
+	if [ "$wanted" = pass ] && [ $status -ne 0 ]; then result=FAIL; fi
+	if [ "$wanted" = reject ] && [ $status -eq 0 ]; then result=FAIL; fi
+	if [[ "$output" != *"$text"* ]]; then result=FAIL; fi
+
+	echo "$result  $title"
+	echo "      $command"
+	if [ $result = PASS ]; then
+		pass=$((pass + 1))
+	else
+		fail=$((fail + 1))
+		echo "      Expected to see: $text"
+		echo "$output" | head -n 15 | while IFS= read -r line; do echo "      | $line"; done
+	fi
+}
+
+# The GCC 13 sanitizers crash about half the time unless address randomization is off.
+# csf-run-docker turns it off; this restarts the check with it off if it is not.
+if [ $(( 0x$(cat /proc/self/personality 2> /dev/null || echo 0) & 0x0040000 )) -eq 0 ]; then
+	exec setarch -R "$0" "$@"
+fi
+
+echo "University of Notre Dame Computing in Spaceflight - Space Grade Linux Environment check"
+echo "Compiler:  $(gcc --version | head -n 1)"
+echo "Processor: $(uname -m)"
+echo
+
+expect "The operating system is Space Grade Linux" pass 'Space Grade Linux' \
+	"cat /etc/os-release"
+expect "The course flags compile and run a correct program" pass 'Radiator panel mean: -12.15 C' \
+	"gcc $CFLAGS main.c thermal.c -o thermal -lm && ./thermal"
+expect "-Wconversion rejects the Ariane 5 bug" reject 'Werror=float-conversion' \
+	"gcc $CFLAGS narrowing.c -o narrowing"
+expect "The sanitizers accept a correct program" pass 'Radiator panel mean: -12.15 C' \
+	"gcc $CFLAGS -fsanitize=address,undefined main.c thermal.c -o thermal_san -lm && ./thermal_san"
+# Run 10 times: a fault that appears only sometimes must not pass
+expect "AddressSanitizer catches a buffer overrun, 10 runs in a row" reject 'stack-buffer-overflow' \
+	"gcc $CFLAGS -fsanitize=address asan_test.c -o asan_test && for i in 1 2 3 4 5 6 7 8 9; do ./asan_test 8 2>&1 | grep -q stack-buffer-overflow || exit 0; done; ./asan_test 8"
+expect "UndefinedBehaviorSanitizer catches a signed overflow" any 'signed integer overflow' \
+	"gcc $CFLAGS -fsanitize=undefined ubsan_test.c -o ubsan_test && ./ubsan_test"
+expect "LeakSanitizer catches a memory leak" reject 'detected memory leaks' \
+	"gcc $CFLAGS -fsanitize=address,undefined leak.c -o leak_san && ./leak_san"
+expect "valgrind accepts a correct program" pass 'Radiator panel mean: -12.15 C' \
+	"gcc $CFLAGS_O0 main.c thermal.c -o thermal_O0 -lm && valgrind -q --leak-check=full --error-exitcode=9 ./thermal_O0"
+expect "valgrind catches a memory leak" reject 'definitely lost' \
+	"gcc $CFLAGS_O0 leak.c -o leak_O0 && valgrind -q --leak-check=full --error-exitcode=9 ./leak_O0"
+expect "gcc -fanalyzer catches a double free" reject 'Werror=analyzer-double-free' \
+	"gcc $CFLAGS -fanalyzer -c doublefree.c"
+expect "Cobra finds recursion (Power of Ten Rule 1)" any 'P10_1' \
+	"source $COBRA_ENV && p10check depth.c"
+expect "Cobra finds a badly scoped global (Power of Ten Rule 6)" any 'P10_6' \
+	"source $COBRA_ENV && p10check global.c"
+
+expect "OpenBLAS matches hand-written loops (Homework 9 links it this way)" pass 'cblas_dgemm and cblas_dgemv match' \
+	"gcc $CFLAGS blas_test.c -o blas_test -l:libopenblas.so.0 -lm && ./blas_test"
+
+# long double, and on Intel and AMD the x87 unit (Homework 9 and its Extra Credit B).
+# On a Mac running the Intel version, this checks Docker's emulation of the x87 unit.
+case "$(uname -m)" in
+	x86_64)
+		expect "long double and the x87 unit work as on real Intel hardware (Homework 9)" pass \
+			'x87 carries double arithmetic at 64-bit precision' \
+			"gcc $CFLAGS ldbl_test.c -o ldbl_test && ./ldbl_test && gcc $CFLAGS -mfpmath=387 x87_test.c -o x87_test && ./x87_test" ;;
+	*)
+		expect "long double is IEEE quad precision on this ARM processor (Homework 9)" pass \
+			'long double is IEEE quad precision (113-bit significand)' \
+			"gcc $CFLAGS ldbl_test.c -o ldbl_test && ./ldbl_test" ;;
+esac
+
+# VS Code's server is built for mainstream Linux and needs the loader where it expects it
+case "$(uname -m)" in
+	x86_64) loader=/lib64/ld-linux-x86-64.so.2 ;;
+	*) loader=/lib/ld-linux-aarch64.so.1 ;;
+esac
+expect "Programs built for other Linux systems can start (VS Code needs this)" pass "$loader" \
+	"ls $loader"
+
+echo
+echo "$pass passed, $fail failed"
+[ "$fail" -eq 0 ]
