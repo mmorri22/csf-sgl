@@ -1,5 +1,10 @@
 # University of Notre Dame Computing in Spaceflight: Space Grade Linux Environment
 
+<p align="center">
+  <img src="images/nd_csf.png?raw=true" alt="Notre Dame Computing in Spaceflight" height="200" />
+  <img src="images/Linux.png?raw=true" alt="Space Grade Linux" height="200" />
+</p>
+
 Author: Matthew Morrison, Associate Teaching Professor, [Computer Science and Engineering](https://cse.nd.edu),  University of Notre Dame - [LinkedIn](https://www.linkedin.com/in/gregariousmatt/)
 
 This repository puts [Space Grade Linux](https://spacelinux.org/) (SGL) in a Docker container on your own computer, with the course C environment already installed:
