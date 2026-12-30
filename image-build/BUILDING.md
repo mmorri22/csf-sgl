@@ -58,7 +58,7 @@ Everything goes in your Linux home folder, never under `/mnt/c`.
     cp /mnt/c/Users/<you>/Downloads/csf-sgl-docker.zip .
     python3 -m zipfile -e csf-sgl-docker.zip .
     cd csf-sgl-docker
-    chmod +x csf-build-docker csf-run-docker instructor/csf-build-image docker/course/bin/csf-check
+    chmod +x csf-build-docker csf-run-docker image-build/csf-build-image docker/course/bin/csf-check
 
 The `chmod` line is required after unzipping, because Python's unzip does not keep the
 scripts executable. Without it you get `Permission denied`. Unzipping a newer zip over
@@ -78,7 +78,7 @@ It must print `200`. If it prints `000` or times out, disconnect the VPN and try
 
 ## Step 3: Build Space Grade Linux for Intel and AMD
 
-    cd ~/csf-sgl-docker/instructor
+    cd ~/csf-sgl-docker/image-build
     ./csf-build-image rootfs amd64
 
 **Expect:** a line like `Memory: 15 GB. Running 3 tasks at a time`, then several hours of
@@ -173,7 +173,7 @@ repository.
 You need a classic personal access token with the `write:packages` scope.
 
     docker login ghcr.io -u mmorri22
-    cd ~/csf-sgl-docker/instructor
+    cd ~/csf-sgl-docker/image-build
     ./csf-build-image push
 
 **Expect:** `Done. Students can now run ./csf-build-docker`

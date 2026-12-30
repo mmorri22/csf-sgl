@@ -1,6 +1,6 @@
 # Space Grade Linux course container for Computing in Spaceflight
 #
-# rootfs-amd64.tar.gz and rootfs-arm64.tar.gz are made by instructor/csf-build-image.
+# rootfs-amd64.tar.gz and rootfs-arm64.tar.gz are made by image-build/csf-build-image.
 # They hold all of Space Grade Linux plus gcc, the sanitizers, valgrind and Cobra.
 # Everything below them is course configuration, which rebuilds in seconds.
 FROM scratch

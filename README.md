@@ -176,7 +176,6 @@ Choose **Terminal**, then **New Terminal**. This terminal is inside Space Grade 
 
 In the VS Code terminal:
 
-    cp -r /opt/csf/example .
     cd example
     make test
     make analyze
@@ -184,6 +183,9 @@ In the VS Code terminal:
     make valgrind
     make p10
     make clean
+
+The `example` folder is in your home folder. `csf-run-docker` puts it there, and puts a
+fresh copy back if you ever delete it.
 
 `make test` prints `Radiator panel mean: -12.15 C`. `make p10` reports one Power of Ten
 finding, `P10_5`, which the deviation comment at the top of `thermal.c` explains.
@@ -292,10 +294,11 @@ student13 also work here, so Makefiles from the C programming course run unchang
 ## Instructor: Building the Image
 
 SGL publishes source code, not a ready-made image, so the instructor builds it once and
-students download the result. The complete steps, from a new laptop to a published
-image, are in [instructor/BUILDING.md](instructor/BUILDING.md). In short:
+students download the result. Students never use the `image-build` folder. It holds only the
+build recipes, no passwords or keys. The complete steps, from a new laptop to a published
+image, are in [image-build/BUILDING.md](image-build/BUILDING.md). In short:
 
-    cd instructor
+    cd image-build
     ./csf-build-image rootfs amd64      # several hours
     ./csf-build-image docker amd64      # minutes
     ../csf-run-docker --check           # must say 15 passed, 0 failed
@@ -314,8 +317,8 @@ memory for Linux, and 150 GB free on a local disk.
 | Semester version, registry name | `csf-config.sh` | `docker`, `push` |
 | Flags, `csf-check`, the example | `docker/course/` | `docker`, `push` |
 | `cobra_env.sh` (with `p10check`), `sanitizer_env.sh` | `docker/compat/` | `docker`, `push` |
-| Installed programs | `instructor/meta-csf/recipes-csf/images/csf-image.bb` | `rootfs`, `docker`, `push` |
-| Space Grade Linux version | `commit:` lines in `instructor/kas/` | `rootfs`, `docker`, `push` |
+| Installed programs | `image-build/meta-csf/recipes-csf/images/csf-image.bb` | `rootfs`, `docker`, `push` |
+| Space Grade Linux version | `commit:` lines in `image-build/kas/` | `rootfs`, `docker`, `push` |
 
 ### Known limits
 

@@ -107,6 +107,9 @@ else
 		"$csf_image:$csf_tag" sleep infinity > /dev/null || exit 1
 fi
 
+# Put the example program in the student's home folder, unless it is already there
+docker exec "$csf_container" sh -c '[ -e "$HOME/example" ] || cp -r /opt/csf/example "$HOME/example"'
+
 # setarch -R turns off address randomization for everything run in this shell.
 # The GCC 13 sanitizers in Space Grade Linux crash about half the time without it.
 if $check; then
