@@ -82,12 +82,20 @@ if $clean; then
 	docker rm --force "$csf_container" > /dev/null 2>&1
 fi
 
-# Replace a container that was made from an older image
+# Raise this number whenever the docker run options below change, so that
+# containers made by an older csf-run-docker are replaced automatically.
+csf_setup=2
+
+# Replace a container that was made from an older image or by an older csf-run-docker
 if docker container inspect "$csf_container" > /dev/null 2>&1; then
 	made_from=$(docker container inspect --format '{{.Image}}' "$csf_container")
 	current=$(docker image inspect --format '{{.Id}}' "$csf_image:$csf_tag")
+	made_setup=$(docker container inspect --format '{{index .Config.Labels "csf.setup"}}' "$csf_container")
 	if [ "$made_from" != "$current" ]; then
 		echo "The course image was updated. Making a new container..."
+		docker rm --force "$csf_container" > /dev/null
+	elif [ "$made_setup" != "$csf_setup" ]; then
+		echo "csf-run-docker was updated. Making a new container..."
 		docker rm --force "$csf_container" > /dev/null
 	fi
 fi
@@ -102,10 +110,23 @@ else
 		--hostname csf-sgl \
 		--platform "linux/$arch" \
 		--cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
+		--label csf.setup="$csf_setup" \
 		-v "$maindir/home":/home/csf-user \
 		"${user_option[@]}" \
 		"$csf_image:$csf_tag" sleep infinity > /dev/null || exit 1
 fi
+
+# VS Code installs its server in ~/.vscode-server. Docker Desktop on a Mac cannot create
+# VS Code's read-only connection file in the shared home folder, so the server lives in
+# the container's own /tmp instead, through a link. Each container (Apple and Intel) then
+# also gets its own server. This is the instructor's earlier fix, made automatic:
+#   rm -rf ~/.vscode-server; ln -s /tmp ~/.vscode-server
+docker exec "$csf_container" sh -c '
+	mkdir -p /tmp/vscode-server
+	if [ "$(readlink "$HOME/.vscode-server")" != /tmp/vscode-server ]; then
+		rm -rf "$HOME/.vscode-server"
+		ln -s /tmp/vscode-server "$HOME/.vscode-server"
+	fi' || exit 1
 
 # Put the example program in the student's home folder, unless it is already there
 docker exec "$csf_container" sh -c '[ -e "$HOME/example" ] || cp -r /opt/csf/example "$HOME/example"'

@@ -85,9 +85,28 @@ use.
 
 ### 1M.2 Open Terminal.
 
-Open **Terminal** (in Applications, then Utilities). Type every
-command in this guide there. If `git` is not installed, the first `git` command offers to
-install it. Accept, then run the command again.
+Open **Terminal** (in Applications, then Utilities). Type every command in this guide
+there.
+
+### 1M.3 Install Apple's Command Line Tools.
+
+These provide `git` and other tools that Step 2 needs. Check whether they are installed:
+
+    xcode-select -p
+
+If it prints a folder, such as `/Library/Developer/CommandLineTools`, they are installed.
+If it prints an error instead, install them:
+
+    xcode-select --install
+
+Click **Install** in the window that opens and wait for it to finish. This can take
+several minutes. You do not need the full Xcode app.
+
+### 1M.4 Check git.
+
+    git --version
+
+It should print a version, such as `git version 2.39.5 (Apple Git-154)`.
 
 Continue with Step 2.
 
