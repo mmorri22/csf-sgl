@@ -12,3 +12,11 @@ repos:
     path: "layers/meta-sgl"
     branch: "main"
     commit: "f5a226c6e6ce0bd323ac857c69ab7f0939a623a4"
+
+local_conf_header:
+  csf-amd64: |
+    # glibc built for Yocto's default oldest kernel (5.15) calls faccessat2 with no
+    # fallback. Docker's Rosetta emulation on Apple-processor Macs does not implement
+    # faccessat2, so bash's [ -x ] said every program was not runnable. Building glibc
+    # for an older kernel keeps the fallback. Check 16 in csf-check tests this.
+    OLDEST_KERNEL = "5.4"

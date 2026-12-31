@@ -103,16 +103,14 @@ If the build stops partway, run the same command again. It continues where it st
 ## Step 5: Test it
 
     ../csf-run-docker --check
-    ../csf-run-docker --x86 --check
 
-**Expect** the last line of each to be:
+**Expect** the last line to be:
 
-    15 passed, 0 failed
+    16 passed, 0 failed
 
 Then try it the way a student will:
 
     ../csf-run-docker
-    cp -r /opt/csf/example .
     cd example
     make test sanitize valgrind p10 clean
     exit
@@ -124,29 +122,25 @@ Do not go on to Step 6 until this passes.
 
 ---
 
-## Step 6: Build for Apple-processor Macs
+## Step 6: Test on an Apple-processor Mac
 
-This runs on the same Intel laptop. It reuses the downloads from Step 3.
+Students on Apple-processor Macs use this same amd64 image, through Docker's Rosetta
+emulation. Test it there before publishing. On the laptop:
 
-    ./csf-build-image rootfs arm64
-    ./csf-build-image docker arm64
+    ./csf-build-image save amd64
 
-**Expect:** `Done: .../docker/rootfs-arm64.tar.gz`, then `Done. This computer cannot run the arm64 image; test it on an arm64 computer.`
-
-This image cannot be tested on an Intel laptop. Before publishing, test it on an
-Apple-processor Mac. On the laptop:
-
-    ./csf-build-image save arm64
-
-That writes `csf-sgl-sp27-arm64.tar.gz` in `~/csf-sgl-docker`. Copy it and the
-`csf-sgl-docker` folder to the Mac (Docker Desktop installed and running), then in the
-Mac's Terminal, inside that folder:
+That writes `csf-sgl-sp27-amd64.tar.gz` in `~/csf-sgl-docker`. Copy it and the
+`csf-sgl-docker` folder to the Mac (Docker Desktop installed and running, Rosetta setting
+left on), then in the Mac's Terminal, inside that folder:
 
     chmod +x csf-build-docker csf-run-docker
-    ./csf-build-docker --file csf-sgl-sp27-arm64.tar.gz
+    ./csf-build-docker --file csf-sgl-sp27-amd64.tar.gz
     ./csf-run-docker --check
 
-**Expect:** `15 passed, 0 failed`
+**Expect:** `16 passed, 0 failed`. Checks 15 and 16 are the ones that test the emulation.
+
+The build files can also make a native arm64 image (`rootfs arm64`, then
+`docker arm64`). Students do not use it, and `push` publishes it only if it exists.
 
 ---
 
@@ -188,14 +182,13 @@ students cannot download the image.
 
 Remove your local copy, then download it the way students will:
 
-    docker rm -f csf-sgl-container csf-sgl-x86-container
-    docker rmi csf-sgl:latest csf-sgl:x86
+    docker rm -f csf-sgl-container
+    docker rmi csf-sgl:latest
     cd ~/csf-sgl-docker
     ./csf-build-docker
     ./csf-run-docker --check
-    ./csf-run-docker --x86 --check
 
-**Expect:** `15 passed, 0 failed` from each
+**Expect:** `16 passed, 0 failed`
 
 ---
 

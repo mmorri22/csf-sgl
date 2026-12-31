@@ -93,6 +93,14 @@ case "$(uname -m)" in
 			"gcc $CFLAGS ldbl_test.c -o ldbl_test && ./ldbl_test" ;;
 esac
 
+# bash must agree that a program it just built can be run. bash's [ -x ] uses the
+# faccessat2 system call, which Docker's Rosetta emulation on Apple-processor Macs does
+# not implement. glibc is built for kernel 5.4 so that it falls back to the older call
+# (OLDEST_KERNEL in image-build/kas/csf-amd64.yml); this check proves it does.
+expect "bash can tell that a program is runnable (scripts such as run_tests.sh need this)" pass \
+	'bash sees the program as runnable' \
+	"gcc $CFLAGS main.c thermal.c -o thermal_x -lm && [ -x ./thermal_x ] && [[ -x ./thermal_x ]] && echo 'bash sees the program as runnable'"
+
 # VS Code's server is built for mainstream Linux and needs the loader where it expects it
 case "$(uname -m)" in
 	x86_64) loader=/lib64/ld-linux-x86-64.so.2 ;;

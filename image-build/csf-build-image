@@ -122,21 +122,17 @@ make_docker() {
 		echo "ERROR: $rootfs is missing. Run ./csf-build-image rootfs $arch first." 1>&2
 		exit 1
 	fi
-	# Only the image for this computer's own processor gets the student name
-	# (csf-sgl:latest). Otherwise building the other one would take the name.
+	# Students use the amd64 image on every computer, so only it gets the student name
+	# (csf-sgl:latest). The arm64 image is optional and not used by students.
 	tags=(-t "$csf_registry:$csf_version-$arch")
-	if [ "$arch" = "$(csf_arch)" ]; then
+	if [ "$arch" = "$csf_platform" ]; then
 		tags+=(-t "$csf_image:$csf_tag")
 	fi
-	# The amd64 image is also the x86 image (csf-run-docker --x86)
-	if [ "$arch" = amd64 ]; then
-		tags+=(-t "$csf_image:$csf_x86_tag")
-	fi
 	docker build --platform "linux/$arch" "${tags[@]}" "$top/docker" || exit 1
-	if [ "$arch" = "$(csf_arch)" ]; then
-		echo "Done. Test it with ../csf-run-docker --check and ../csf-run-docker --x86 --check"
+	if [ "$arch" = "$csf_platform" ]; then
+		echo "Done. Test it with ../csf-run-docker --check"
 	else
-		echo "Done. This computer cannot run the $arch image; test it on an $arch computer."
+		echo "Done. Students do not use the $arch image; csf-run-docker always runs $csf_platform."
 	fi
 }
 
@@ -151,7 +147,7 @@ save_image() {
 		exit 1
 	fi
 	# Point the student name back at this computer's own image
-	docker tag "$csf_registry:$csf_version-$(csf_arch)" "$csf_image:$csf_tag" > /dev/null 2>&1
+	docker tag "$csf_registry:$csf_version-$csf_platform" "$csf_image:$csf_tag" > /dev/null 2>&1
 	echo "Done: $file"
 	echo "Students run: ./csf-build-docker --file $(basename "$file")"
 }
@@ -159,10 +155,12 @@ save_image() {
 push_images() {
 	csf_need_docker
 	docker push "$csf_registry:$csf_version-amd64" || exit 1
-	docker push "$csf_registry:$csf_version-arm64" || exit 1
-	# One name that gives each student the image for their own processor
+	# The arm64 image is optional: students do not use it, but it is kept if built
+	if docker image inspect "$csf_registry:$csf_version-arm64" > /dev/null 2>&1; then
+		docker push "$csf_registry:$csf_version-arm64" || exit 1
+	fi
 	docker buildx imagetools create -t "$csf_registry:$csf_version" -t "$csf_registry:latest" \
-		"$csf_registry:$csf_version-amd64" "$csf_registry:$csf_version-arm64" || exit 1
+		"$csf_registry:$csf_version-amd64" || exit 1
 	echo "Done. Students can now run ./csf-build-docker"
 }
 
