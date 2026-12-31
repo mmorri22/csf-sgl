@@ -90,6 +90,11 @@ Rosetta. Leave Docker Desktop's **Use Rosetta for x86_64/amd64 emulation on Appl
 Silicon** setting on (in **Settings**, then **General**); it is on when Docker is
 installed.
 
+Docker Desktop marks the course image and container with a yellow warning sign and
+**AMD64**, and says *Image may have poor performance, or fail, if run via emulation*. That
+is Docker's general warning for every Intel image on an Apple processor, and you can
+ignore it: `./csf-run-docker --check` (Step 2.3) proves the course tools work.
+
 ### 1M.2 Open Terminal.
 
 Open **Terminal** (in Applications, then Utilities). Type every command in this guide
@@ -273,6 +278,7 @@ In the `csf-sgl` folder:
 | Mac with an Apple processor: check 15 or 16 fails | Run `./csf-build-docker` to get the newest image, then `./csf-run-docker --check` again. If it still fails, send the output to your instructor. |
 | A sanitizer crashes with `nested bug in the same thread` | Run the program in a terminal, not with VS Code's Run or Debug button. |
 | `Wsl/Service/0x80072747` when starting `wsl` | Run `wsl --shutdown` in Command Prompt, quit Docker Desktop, and try again. If it still fails, restart Windows. |
+| Mac with an Apple processor: Docker Desktop shows a warning sign, **AMD64** and *Image may have poor performance, or fail, if run via emulation* | Expected. It is Docker's general warning for Intel images on Apple processors. If `./csf-run-docker --check` passes, ignore it. |
 | Anything strange inside the container | Run `./csf-run-docker --clean` to make a new container. Your files are kept. |
 
 ## The compiler flags
