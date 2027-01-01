@@ -175,15 +175,10 @@ In VS Code, click the **Extensions** icon on the left (four squares), search for
 
 ### 3.3 Start the container.
 
-In WSL (Windows), Terminal (Mac) or a terminal (Linux), from the `csf-sgl` folder:
-
-    ./csf-run-docker
-
-You will see this prompt, which means you are inside Space Grade Linux:
-
-    csf-user@sgl:~$
-
-Leave this window open.
+Step 2.3 created your course container, **csf-sgl-container**. From now on you start it
+from Docker Desktop: open **Containers**, find **csf-sgl-container**, and click its
+**Start** button (the triangle). When it is running, the button changes to a square
+**Stop** button. After Step 2.3 it may already be running.
 
 ### 3.4 Connect VS Code to the container.
 
@@ -224,12 +219,16 @@ Your environment is ready.
 ## Every time you work
 
 1. Open Docker Desktop and wait for it to start.
-2. In WSL (Windows), Terminal (Mac) or a terminal (Linux), in the `csf-sgl` folder, run `./csf-run-docker`.
+2. In **Containers**, click **Start** beside **csf-sgl-container**.
 3. In VS Code, attach to `/csf-sgl-container` (Step 3.4). VS Code usually offers it
    under **File**, then **Open Recent**.
 4. Run your programs in the VS Code terminal with `make`.
 
-When you are done, type `exit` in the `csf-run-docker` window.
+When you are done, click **Stop** beside **csf-sgl-container** in Docker Desktop, or just
+quit Docker Desktop. Your files are kept either way.
+
+You only need the `csf-sgl` folder's commands again when the instructor updates the
+environment (below), or when something goes wrong.
 
 ## Where your files are
 
@@ -263,8 +262,8 @@ In the `csf-sgl` folder:
 
 > **Address randomization is off in every terminal.** The GCC 13 sanitizers in this
 > Space Grade Linux release crash about half the time on newer kernels unless it is off.
-> `csf-run-docker` turns it off for every terminal in the container, including VS Code
-> terminals. Programs started with VS Code's **Run** or **Debug** buttons do not get
+> The container turns it off for every terminal, including VS Code terminals, however
+> you start it. Programs started with VS Code's **Run** or **Debug** buttons do not get
 > this setting, so run your programs in the terminal with `make`.
 
 ## When something goes wrong
@@ -274,7 +273,8 @@ In the `csf-sgl` folder:
 | `Docker is not running` | Open Docker Desktop and wait until it says it is running, then try again. |
 | `the image csf-sgl:latest is not on this computer` | Run `./csf-build-docker` first. |
 | `cannot execute: required file not found` | The program was built on another system, for example copied in from elsewhere. Run `make clean`, then `make` again. |
-| VS Code does not list `/csf-sgl-container` | Run `./csf-run-docker` first, and leave it open. |
+| VS Code does not list `/csf-sgl-container` | Start it in Docker Desktop: **Containers**, then **Start** beside **csf-sgl-container**. |
+| Docker Desktop does not list **csf-sgl-container** | In the `csf-sgl` folder, run `./csf-run-docker --check`. It makes the container again. Your files are kept. |
 | Mac with an Apple processor: check 15 or 16 fails | Run `./csf-build-docker` to get the newest image, then `./csf-run-docker --check` again. If it still fails, send the output to your instructor. |
 | A sanitizer crashes with `nested bug in the same thread` | Run the program in a terminal, not with VS Code's Run or Debug button. |
 | `Wsl/Service/0x80072747` when starting `wsl` | Run `wsl --shutdown` in Command Prompt, quit Docker Desktop, and try again. If it still fails, restart Windows. |
@@ -330,7 +330,8 @@ memory for Linux, and 150 GB free on a local disk.
 ### Known limits
 
 - **Address randomization** is turned off inside the container, as described above.
-  The container must have been started by `csf-run-docker` for this to work.
+  The container must have been created by `csf-run-docker`, which sets this up in the
+  home folder; after that, starting it from Docker Desktop keeps it.
 - **OpenBLAS** is built without Fortran, using OpenBLAS's C version of LAPACK. It
   includes kernels for Intel, AMD and Apple processors and picks one when a program
   starts. `openblas_get_corename()` shows which.
